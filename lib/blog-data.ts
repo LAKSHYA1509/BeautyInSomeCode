@@ -1,12 +1,14 @@
-export interface BlogPost {
-  slug: string
-  title: string
-  excerpt: string
-  content: string
-  date: string
-  readingTime: string
-  tags: string[]
-}
+// Server-only (it reads the filesystem). Client components receive posts as props from server pages
+// and import types from "@/lib/blog-types".
+import { resolve } from "node:path"
+import { loadMarkdownPosts, mergePosts } from "./blog-markdown"
+import type { BlogPost } from "./blog-types"
+
+export type { BlogPost } from "./blog-types"
+
+// content/blog/<slug>.md files are committed by The Show's publisher when an episode is due.
+// BLOG_CONTENT_DIR points somewhere else for local checks, e.g. BLOG_CONTENT_DIR=tests/fixtures/blog.
+const CONTENT_DIR = resolve(process.cwd(), process.env.BLOG_CONTENT_DIR ?? "content/blog")
 
 export const blogPosts: BlogPost[] = [
   {
@@ -271,10 +273,11 @@ Problem-solving is a skill that improves with deliberate practice. The goal isn'
   },
 ]
 
-export function getBlogPost(slug: string): BlogPost | undefined {
-  return blogPosts.find((post) => post.slug === slug)
+// Hardcoded posts plus content/blog/*.md, newest first. (The old version sorted blogPosts in place.)
+export function getAllBlogPosts(): BlogPost[] {
+  return mergePosts(blogPosts, loadMarkdownPosts(CONTENT_DIR))
 }
 
-export function getAllBlogPosts(): BlogPost[] {
-  return blogPosts.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+export function getBlogPost(slug: string): BlogPost | undefined {
+  return getAllBlogPosts().find((post) => post.slug === slug)
 }

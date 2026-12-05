@@ -3,18 +3,13 @@
 import { CommentsSection } from "@/components/comments"
 import { MobileShareButton, ShareButtons } from "@/components/share-buttons"
 import { CodeBlock } from "@/components/ui/code-block"
-import { getBlogPost } from "@/lib/blog-data"
+import type { BlogPost } from "@/lib/blog-types"
 import { motion, useScroll, useSpring } from "framer-motion"
 import { ArrowLeft, Calendar, Clock } from "lucide-react"
 import Link from "next/link"
-import { notFound } from "next/navigation"
 import ReactMarkdown from "react-markdown"
 
-export function BlogPostClient({ slug }: { slug: string }) {
-  const post = getBlogPost(slug)
-
-  if (!post) notFound()
-
+export function BlogPostClient({ post }: { post: BlogPost }) {
   const { scrollYProgress } = useScroll()
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 100,
@@ -106,7 +101,13 @@ export function BlogPostClient({ slug }: { slug: string }) {
                   h3: ({ node, ...props }) => <h3 className="text-xl font-medium text-[#C9A962] mt-10 mb-4" {...props} />,
 
                   // Paragraphs
-                  p: ({ node, ...props }) => <p className="text-[#A0A0A0] text-lg leading-8 mb-6 font-light" {...props} />,
+                  // An image alone on its line arrives wrapped in <p>, but the img renderer below returns a
+                  // <figure>, and <figure> inside <p> is invalid HTML (a hydration error). Unwrap that case.
+                  p: ({ node, children, ...props }) => {
+                    const only = node?.children.length === 1 ? node.children[0] : null
+                    if (only?.type === "element" && only.tagName === "img") return <>{children}</>
+                    return <p className="text-[#A0A0A0] text-lg leading-8 mb-6 font-light" {...props}>{children}</p>
+                  },
 
                   // Lists
                   ul: ({ node, ...props }) => <ul className="space-y-3 mb-8" {...props} />,
@@ -139,7 +140,9 @@ export function BlogPostClient({ slug }: { slug: string }) {
                           <img
                             src={src}
                             alt={alt}
-                            className="w-full h-auto object-cover opacity-90 hover:opacity-100 transition-opacity duration-500"
+                            loading="lazy"
+                            decoding="async"
+                            className="block w-full max-w-full h-auto opacity-90 hover:opacity-100 transition-opacity duration-500"
                           />
                         </div>
 

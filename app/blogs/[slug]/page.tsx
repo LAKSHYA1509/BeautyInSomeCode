@@ -1,7 +1,11 @@
 import { getAllBlogPosts, getBlogPost } from "@/lib/blog-data"
 import { SITE } from "@/lib/site"
 import type { Metadata } from "next"
+import { notFound } from "next/navigation"
 import { BlogPostClient } from "./blog-post-client"
+
+// Every post is prerendered at build time; an unknown slug is a 404 without touching the filesystem at runtime.
+export const dynamicParams = false
 
 // Every post previously inherited the homepage's title and description, so all
 // three shared one set of tags and none could rank on their own terms.
@@ -50,6 +54,7 @@ export default async function BlogPostPage({
 }) {
   const resolvedParams = await params
   const post = getBlogPost(resolvedParams.slug)
+  if (!post) notFound()
 
   return (
     <>
@@ -74,7 +79,7 @@ export default async function BlogPostPage({
           }}
         />
       )}
-      <BlogPostClient slug={resolvedParams.slug} />
+      <BlogPostClient post={post} />
     </>
   )
 }
