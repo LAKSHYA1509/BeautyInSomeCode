@@ -58,3 +58,20 @@ test("the dev fixture parses (it lives in tests/fixtures, never in content/blog)
   assert.equal(p.slug, "sample-episode")
   assert.match(p.content, /!\[A sample diagram[^\]]*\]\(\/next\.svg\)/)
 })
+
+test("malformed front matter fails loudly and names the file", () => {
+  const f = (fm: string) => `---\ntitle: "T"\ndate: "2026-12-08"\n${fm}\n---\nx`
+  assert.throws(() => parseMarkdownPost("ok", f('excerpt: "unterminated')), /content\/blog\/ok\.md: .*"excerpt" is not valid JSON/)
+  assert.throws(() => parseMarkdownPost("ok", f('tags: ["a","b"')), /content\/blog\/ok\.md: .*"tags" is not valid JSON/)
+  assert.throws(() => parseMarkdownPost("ok", f('tags: ["a",,"b"]')), /"tags" is not valid JSON/)
+  assert.throws(() => parseMarkdownPost("ok", f("tags: 5")), /content\/blog\/ok\.md: .*tags must be an array of strings/)
+  assert.throws(() => parseMarkdownPost("ok", f("tags: [1, 2]")), /tags must be an array of strings/)
+  assert.throws(() => parseMarkdownPost("ok", f("this is not a pair")), /content\/blog\/ok\.md: .*not "key: value"/)
+  assert.throws(() => parseMarkdownPost("ok", "Just a body, no front matter\n"), /content\/blog\/ok\.md: missing front matter/)
+})
+
+test("dates must be exactly YYYY-MM-DD", () => {
+  for (const d of ["12/08/2026", "Dec 8 2026", "2026-12-08T10:00:00Z", "2026-12-8"]) {
+    assert.throws(() => parseMarkdownPost("ok", `---\ntitle: "T"\ndate: "${d}"\n---\nx`), /valid date/, d)
+  }
+})
