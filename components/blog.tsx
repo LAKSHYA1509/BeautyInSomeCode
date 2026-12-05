@@ -1,12 +1,11 @@
 "use client"
 
-import { getAllBlogPosts } from "@/lib/blog-data"
+import type { BlogPostSummary } from "@/lib/blog-types"
 import { motion } from "framer-motion"
 import { ArrowRight, Calendar, Clock } from "lucide-react"
 import Link from "next/link"
 
-export function BlogSection() {
-    const posts = getAllBlogPosts().slice(0, 3)
+export function BlogSection({ posts }: { posts: BlogPostSummary[] }) {
 
     return (
         <section id="blog" className="py-12 sm:py-16 md:py-20 lg:py-24 relative overflow-hidden bg-[#0D0D0D]">
